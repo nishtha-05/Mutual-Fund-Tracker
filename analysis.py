@@ -53,6 +53,15 @@ def build_scores():
     returns = returns[~returns["Scheme_name"].str.contains(r"segregated|\bSG\s?\d", case=False, na=False)]
     return add_category_comparison(returns)
 
+def build_history(scores, days=90):
+    df = load_from_db()
+    df = df[df["Scheme_code"].isin(scores["Scheme_code"])]
+    start = df["Date"].max() - pd.Timedelta(days=days)
+    df = df[df["Date"] >= start].sort_values("Date")
+    df["Indexed"] = df["Nav"] / df.groupby("Scheme_code")["Nav"].transform("first") * 100
+    cats = scores[["Scheme_code", "Category", "Fair_comparison"]]
+    return df[["Scheme_code", "Date", "Indexed"]].merge(cats, on="Scheme_code")
+
 
 
    

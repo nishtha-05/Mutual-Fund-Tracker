@@ -1,6 +1,5 @@
 import altair as alt
 import streamlit as st
-from analysis import build_scores ,build_history
 import pandas as pd
 
 st.set_page_config(page_title="Mutual Fund Tracker", layout="wide")
@@ -9,16 +8,21 @@ st.caption("90-day returns for active, Direct, Growth funds, compared with their
 st.caption("None means the category is too mixed (for example index, thematic or fund of funds) for an average to be a fair benchmark.")
 
 
+
 @st.cache_data(ttl=3600)
 def get_scores():
-    return build_scores()
+    return pd.read_csv("scores.csv", dtype={"Scheme_code": str})
+
 
 @st.cache_data(ttl=3600)
 def get_history():
-    return build_history(get_scores())
+    history = pd.read_csv("history.csv", dtype={"Scheme_code": str}, parse_dates=["Date"])
+    details = get_scores()[["Scheme_code", "Category", "Fair_comparison"]]
+    return history.merge(details, on="Scheme_code")
 
 
 all_scores = get_scores().copy()
+st.caption(f"Data as of {all_scores['As_of'].iloc[0]}")
 
 # ---- Summary numbers ----
 c1, c2, c3 = st.columns(3)

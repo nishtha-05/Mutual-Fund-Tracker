@@ -1,5 +1,7 @@
 venv/
 __pycache__/
 *.db
-*.csv
 test_*.py
+*.csv
+!scores.csv
+!history.csv

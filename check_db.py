@@ -12,7 +12,7 @@ print("Total rows:", f"{total:,}")
 print("Different dates:", dates)
 print("Different funds:", f"{funds:,}")
 
-conn.close()
+
 
 
 # conn = sqlite3.connect("funds.db")
@@ -29,6 +29,10 @@ conn.close()
 # conn.close()
 
 
+print(conn.execute("""
+select count(Scheme_code) from nav_history 
+where Date = '2026-12-06'""" ).fetchone())
+
 
 
 # rows = conn.execute("""
@@ -40,13 +44,13 @@ conn.close()
 # print("Low-count days:", [r for r in rows if r[1] < 5000])
 # conn.close()
 
-# print(conn.execute("""
-#     SELECT Plan, COUNT(*) FROM nav_history
-#     GROUP BY Plan ORDER BY COUNT(*) DESC
-# """).fetchall())
+print(conn.execute("""
+    SELECT count(*) FROM nav_history
+""").fetchall())
 # print(conn.execute("""
 #     SELECT Option, COUNT(*) FROM nav_history
 #     GROUP BY Option ORDER BY COUNT(*) DESC
 # """).fetchall())
 
 
+conn.close()

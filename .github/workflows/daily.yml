@@ -41,3 +41,23 @@ jobs:
           git add scores.csv history.csv
           git diff --cached --quiet || git commit -m "Update scores $(date -u +%F)"
           git push
+
+      - name: Email on success
+        if: success()
+        env:
+          EMAIL_USER: ${{ secrets.EMAIL_USER }}
+          EMAIL_APP_PASSWORD: ${{ secrets.EMAIL_APP_PASSWORD }}
+          EMAIL_TO: ${{ secrets.EMAIL_TO }}
+        run: |
+          AS_OF=$(python -c "import pandas as pd; print(pd.read_csv('scores.csv')['As_of'].iloc[0])")
+          FUNDS=$(python -c "import pandas as pd; print(len(pd.read_csv('scores.csv')))")
+          python send_email.py "Mutual Fund Tracker updated" "Data as of ${AS_OF}, ${FUNDS} funds. ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+
+      - name: Email on failure
+        if: failure()
+        env:
+          EMAIL_USER: ${{ secrets.EMAIL_USER }}
+          EMAIL_APP_PASSWORD: ${{ secrets.EMAIL_APP_PASSWORD }}
+          EMAIL_TO: ${{ secrets.EMAIL_TO }}
+        run: |
+          python send_email.py "Mutual Fund Tracker update FAILED" "Open the run: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"          

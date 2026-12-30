@@ -34,12 +34,17 @@ jobs:
       - name: Export the results
         run: python export_scores.py
 
-      - name: Commit the updated files
+      - name: Commit and push updated files
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add scores.csv history.csv
-          git diff --cached --quiet || git commit -m "Update scores $(date -u +%F)"
+          if git diff --cached --quiet; then
+            echo "No changes to commit."
+            exit 0
+          fi
+          git commit -m "Update scores $(date -u +%F)"
+          git pull --rebase --autostash origin "$(git rev-parse --abbrev-ref HEAD)"
           git push
 
       - name: Email on success
@@ -49,9 +54,16 @@ jobs:
           EMAIL_APP_PASSWORD: ${{ secrets.EMAIL_APP_PASSWORD }}
           EMAIL_TO: ${{ secrets.EMAIL_TO }}
         run: |
-          AS_OF=$(python -c "import pandas as pd; print(pd.read_csv('scores.csv')['As_of'].iloc[0])")
-          FUNDS=$(python -c "import pandas as pd; print(len(pd.read_csv('scores.csv')))")
-          python send_email.py "Mutual Fund Tracker updated" "Data as of ${AS_OF}, ${FUNDS} funds. ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+          python - <<'EOF'
+          import os, subprocess, pandas as pd
+
+          df = pd.read_csv("scores.csv")
+          as_of = df["As_of"].iloc[0] if ("As_of" in df.columns and len(df) > 0) else "unknown"
+          funds = len(df)
+          run_url = f"{os.environ['GITHUB_SERVER_URL']}/{os.environ['GITHUB_REPOSITORY']}/actions/runs/{os.environ['GITHUB_RUN_ID']}"
+          body = f"Data as of {as_of}, {funds} funds. {run_url}"
+          subprocess.run(["python", "send_email.py", "Mutual Fund Tracker updated", body], check=True)
+          EOF
 
       - name: Email on failure
         if: failure()
@@ -60,4 +72,4 @@ jobs:
           EMAIL_APP_PASSWORD: ${{ secrets.EMAIL_APP_PASSWORD }}
           EMAIL_TO: ${{ secrets.EMAIL_TO }}
         run: |
-          python send_email.py "Mutual Fund Tracker update FAILED" "Open the run: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"          
+          python send_email.py "Mutual Fund Tracker update FAILED" "Open the run: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
